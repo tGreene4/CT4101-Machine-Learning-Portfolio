@@ -1,14 +1,16 @@
 from ucimlrepo import fetch_ucirepo 
 import pandas
 import matplotlib.pyplot as plt
-from sklearn.model_selection import train_test_split
+import numpy as np
+from sklearn.model_selection import train_test_split,RandomizedSearchCV
 from sklearn.pipeline import make_pipeline
 from sklearn.impute import SimpleImputer
 from sklearn.preprocessing import OrdinalEncoder
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.base import clone
-from sklearn.metrics import average_precision_score, f1_score
+from sklearn.metrics import average_precision_score, f1_score, make_scorer, accuracy_score
 from sklearn.compose import ColumnTransformer,make_column_selector
+from scipy.stats import randint
   
 # fetch dataset 
 mushroom = fetch_ucirepo(id=73)
@@ -37,11 +39,29 @@ baseline_pipeline = clone(pipeline)
 baseline_pipeline.steps.append(("classifier",RandomForestClassifier(random_state=42,max_features=22,n_jobs=-1)))
 baseline_pipeline.fit(x_train,y_train)
 
+def custom_scorer(y,y_pred):
+    return abs(0.7 - accuracy_score(y=='e',y_pred=='e'))
+
+np.random.seed(seed = 11)
+cv_search = RandomizedSearchCV(baseline_pipeline,random_state=26,param_distributions=
+                               {'classifier__n_estimators': randint(2,20),
+                                'classifier__max_depth': randint(3, 15),
+                                'classifier__min_samples_split': randint(2, 10),
+                                'classifier__min_samples_leaf': randint(1, 5)},
+                                scoring= make_scorer(custom_scorer),
+                                n_jobs=-1,
+                                n_iter=30,
+                                cv=5)
+cv_search.fit(x_train,y_train)
+
+print("\nValidated hyperparameters: ",cv_search.best_params_)
+
 #candidate pool culled models
 feature_pool_culled = []
 for i in range(22):
     new_pipeline = clone(pipeline)
     new_pipeline.steps.append(("classifier",RandomForestClassifier(random_state=42,max_features=22-i,n_jobs=-1)))
+    new_pipeline.set_params(**cv_search.best_params_)
     feature_pool_culled.append(new_pipeline)
 
 #feature culled models
@@ -61,10 +81,12 @@ print(f"F1 Score: {f1_score(y_test=='e',test_predict=='e')}")
 
 #specific feature cull evaluation
 specific_feature_result = {}
+feature_cull_pipeline = clone(baseline_pipeline)
+feature_cull_pipeline.set_params(**cv_search.best_params_)
 for feature in feature_list:
-    baseline_pipeline.fit(specific_feature_removed[feature],y_train)
-    test_predict = baseline_pipeline.predict(x_test)
-    result = (baseline_pipeline.score(x_test,y_test),
+    feature_cull_pipeline.fit(specific_feature_removed[feature],y_train)
+    test_predict = feature_cull_pipeline.predict(x_test)
+    result = (feature_cull_pipeline.score(x_test,y_test),
               average_precision_score(y_test=='e',test_predict=='e'),
               f1_score(y_test=='e',test_predict=='e')
     )
