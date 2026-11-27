@@ -56,7 +56,7 @@ cv_search.fit(x_train,y_train)
 
 print("\nValidated hyperparameters: ",cv_search.best_params_)
 
-#candidate pool culled models
+#feature pool culled models
 feature_pool_culled = []
 for i in range(22):
     new_pipeline = clone(pipeline)
@@ -92,6 +92,7 @@ for feature in feature_list:
     )
     specific_feature_result[feature] = result
 
+#feature pool cull evaluation
 feature_pool_result = []
 for model in feature_pool_culled:
     model.fit(x_train,y_train)
@@ -102,14 +103,14 @@ for model in feature_pool_culled:
         )
     feature_pool_result.append(result)
     
-    
+#result summary    
 fig, (ax1,ax2,ax3) = plt.subplots(1,3,figsize=(18,6))
-ax3.set_axis_off()
+ax2.set_axis_off()
 feature_cull_bar = ax1.grouped_bar(specific_feature_result,tick_labels=["Accuracy","Average Precision Score","F1 Score"],group_spacing=2)
-group_cull_bar = ax2.grouped_bar(feature_pool_result,tick_labels=["Accuracy","Average Precision Score","F1 Score"],group_spacing=2)
+group_cull_bar = ax3.grouped_bar(feature_pool_result,tick_labels=["Accuracy","Average Precision Score","F1 Score"],group_spacing=2)
 ax1.set_title("Specific Feature Culling")
-ax1.legend(bbox_transform=fig.transFigure,bbox_to_anchor=(1, 1))
-ax2.legend(labels=range(22,0,-1),bbox_transform=fig.transFigure,bbox_to_anchor=(1, 1))
-ax2.set_title("Candidate Feature Pool Culling")
+ax1.legend(bbox_to_anchor=(1, 1),loc=2)
+ax3.legend(labels=range(22,0,-1),bbox_to_anchor=(1, 1),loc = 2)
+ax3.set_title("Candidate Feature Pool Culling")
 plt.show()
 
