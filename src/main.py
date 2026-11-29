@@ -78,6 +78,7 @@ print(f"Accuracy: {baseline_pipeline.score(x_test,y_test)}")
 test_predict = baseline_pipeline.predict(x_test)
 print(f"Average Precision Score: {average_precision_score(y_test=='e',test_predict=='e')}")
 print(f"F1 Score: {f1_score(y_test=='e',test_predict=='e')}")
+importances = baseline_pipeline.named_steps["classifier"].feature_importances_
 
 #specific feature cull evaluation
 specific_feature_result = {}
@@ -103,8 +104,14 @@ for model in feature_pool_culled:
         )
     feature_pool_result.append(result)
     
-#result summary    
-fig, (ax1,ax2,ax3) = plt.subplots(1,3,figsize=(18,6))
+#result summary
+bar_range = np.arange(0,len(importances))
+fig1 = plt.bar(bar_range,height = importances,width = .6)
+xticks = plt.xticks(bar_range,feature_list,rotation=45)
+plt.title("Feature Importance")
+plt.show()
+
+fig2, (ax1,ax2,ax3) = plt.subplots(1,3,figsize=(18,6))
 ax2.set_axis_off()
 feature_cull_bar = ax1.grouped_bar(specific_feature_result,tick_labels=["Accuracy","Average Precision Score","F1 Score"],group_spacing=2)
 group_cull_bar = ax3.grouped_bar(feature_pool_result,tick_labels=["Accuracy","Average Precision Score","F1 Score"],group_spacing=2)
@@ -112,5 +119,16 @@ ax1.set_title("Specific Feature Culling")
 ax1.legend(bbox_to_anchor=(1, 1),loc=2)
 ax3.legend(labels=range(22,0,-1),bbox_to_anchor=(1, 1),loc = 2)
 ax3.set_title("Candidate Feature Pool Culling")
+plt.title("Feature/Feature Pool Culling")
+plt.show()
+
+#importance vs. precision effect of specific feature culling
+precisions = list(res[1] for res in specific_feature_result.values())
+print(specific_feature_result)
+plt.scatter(precisions,importances)
+plt.xlabel("Precision Score")
+plt.ylabel("Feature Importance")
+plt.title("Feature Importance vs. Average Precision")
+plt.legend(feature_list,bbox_to_anchor=(1, 1),loc=2)
 plt.show()
 
