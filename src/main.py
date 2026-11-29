@@ -129,6 +129,5 @@ plt.scatter(precisions,importances)
 plt.xlabel("Precision Score")
 plt.ylabel("Feature Importance")
 plt.title("Feature Importance vs. Average Precision")
-plt.legend(feature_list,bbox_to_anchor=(1, 1),loc=2)
 plt.show()
 
